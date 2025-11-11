@@ -1,0 +1,309 @@
+Vou explicar detalhadamente todas as modificações realizadas:
+
+## **1. Modificações no `lineWorkspaceBranch/index.js`**
+
+### **1.1 - Adição de Props Novas**
+```javascript
+// Novas props recebidas do componente pai
+const { identifier, item, onSelectionChange, isSelected } = props
+```
+- **`onSelectionChange`**: Função callback para notificar o componente pai sobre mudanças de seleção
+- **`isSelected`**: Prop que indica se a linha está selecionada (controlada pelo pai)
+
+### **1.2 - Nova Função de Manipulação de Seleção**
+```javascript
+const handleSelectionChange = (event) => {
+    if (onSelectionChange) {
+        onSelectionChange(item.id, event.target.checked)
+    }
+}
+```
+- **Propósito**: Comunica com o componente pai quando o checkbox é alterado
+- **Parâmetros**: Envia o ID do workspace e o estado de seleção (true/false)
+
+### **1.3 - Nova Coluna na Tabela (Modo Visualização)**
+```javascript
+// Adicionado no renderLine():
+<td>
+    <FormControlLabel
+        control={
+            <Checkbox
+                inputProps={{
+                    'data-testid': `select_workspace_${identifier}`,
+                }}
+                title="Select workspace"
+                checked={isSelected || false}
+                onChange={handleSelectionChange}
+                name="selected"
+                color="primary"
+            />
+        }
+    />
+</td>
+```
+- **Posição**: Primeira coluna da tabela
+- **Test ID**: Único para cada linha usando o identifier
+- **Estado**: Controlado pela prop `isSelected` do pai
+
+### **1.4 - Nova Coluna na Tabela (Modo Edição)**
+```javascript
+// Adicionado no renderEditLink():
+<td>
+    <FormControlLabel
+        control={
+            <Checkbox
+                inputProps={{
+                    'data-testid': `select_workspace_edit_${identifier}`,
+                }}
+                title="Select workspace"
+                checked={isSelected || false}
+                onChange={handleSelectionChange}
+                name="selected"
+                color="primary"
+            />
+        }
+    />
+</td>
+```
+- **Consistência**: Mantém a seleção mesmo durante a edição
+- **Test ID Diferente**: Para distinguir do modo visualização
+
+## **2. Modificações no `tableWorkspaceBranch/index.js`**
+
+### **2.1 - Novos Estados Adicionados**
+```javascript
+const [selectedWorkspaces, setSelectedWorkspaces] = useState([])
+```
+- **Propósito**: Armazena os IDs de todos os workspaces selecionados
+- **Tipo**: Array de IDs
+
+### **2.2 - Nova Referência para o Componente de Email**
+```javascript
+const formSendEmailRef = useRef(null)
+```
+- **Propósito**: Permite controlar o componente FormSendEmail programaticamente
+
+### **2.3 - Função de Gerenciamento de Seleções**
+```javascript
+function handleWorkspaceSelection(workspaceId, isSelected) {
+    setSelectedWorkspaces(prev => {
+        if (isSelected) {
+            return [...prev, workspaceId]
+        } else {
+            return prev.filter(id => id !== workspaceId)
+        }
+    })
+}
+```
+- **Lógica**: 
+  - Se selecionado: adiciona o ID ao array
+  - Se desselecionado: remove o ID do array
+- **Imutabilidade**: Usa spread operator para manter a imutabilidade
+
+### **2.4 - Função para Obter Dados Completos dos Selecionados**
+```javascript
+function getSelectedWorkspacesData() {
+    return tableList.filter(item => selectedWorkspaces.includes(item.id))
+}
+```
+- **Propósito**: Converte IDs selecionados em objetos completos de workspace
+- **Uso**: Fornece dados completos para o componente de email
+
+### **2.5 - Novo Cabeçalho da Tabela**
+```javascript
+function renderTableHeaderWorkspace() {
+    return (
+        <thead>
+            <tr>
+                <th data-testid="get_table_select">Select</th> {/* NOVA COLUNA */}
+                <th data-testid="get_table_source">Source</th>
+                {/* ... outras colunas existentes */}
+            </tr>
+        </thead>
+    )
+}
+```
+
+### **2.6 - Passagem de Props para Linhas**
+```javascript
+<LineWorkspaceBranch
+    key={index}
+    identifier={index}
+    item={item}
+    refreshTableWorkspace={refreshTableWorkspace}
+    onSelectionChange={handleWorkspaceSelection}           // NOVA PROP
+    isSelected={selectedWorkspaces.includes(item.id)}     // NOVA PROP
+/>
+```
+
+### **2.7 - Adição do Componente FormSendEmail**
+```javascript
+<FormSendEmail
+    selectedWorkspaces={getSelectedWorkspacesData()}  // Dados completos
+    disabled={selectedWorkspaces.length === 0}        // Habilita/desabilita botão
+    ref={formSendEmailRef}                            // Referência para controle
+/>
+```
+
+## **3. Criação do Novo Componente `formSendEmail/index.js`**
+
+### **3.1 - Estrutura Base (Similar ao FormAddRelDrop)**
+```javascript
+export default forwardRef(function FormSendEmail(props, ref) {
+    const { selectedWorkspaces, disabled } = props
+```
+- **`forwardRef`**: Permite que o componente pai controle o componente via ref
+- **Props**: 
+  - `selectedWorkspaces`: Array de objetos completos dos workspaces selecionados
+  - `disabled`: Controla se o botão deve estar habilitado ou não
+
+### **3.2 - Estados do Componente**
+```javascript
+const [open, setOpen] = useState(false)           // Controla abertura do diálogo
+const [emailList, setEmailList] = useState('')    // Lista de emails digitada
+const [emailBody, setEmailBody] = useState('')    // Corpo do email
+const [sendEnabled, setSendEnabled] = useState(false) // Habilita botão enviar
+```
+
+### **3.3 - useImperativeHandle para Controle Externo**
+```javascript
+useImperativeHandle(ref, () => ({
+    childHandleOpen: () => {
+        handleClickOpen()
+    },
+    childHandleClose: () => {
+        handleClose()
+    }
+}))
+```
+- **Propósito**: Permite que o componente pai abra/feche o diálogo
+- **Métodos**:
+  - `childHandleOpen()`: Abre o diálogo
+  - `childHandleClose()`: Fecha o diálogo
+
+### **3.4 - Efeito para Validação de Envio**
+```javascript
+useEffect(() => {
+    setSendEnabled(emailList.length > 0 && emailBody.length > 0)
+}, [emailList, emailBody])
+```
+- **Lógica**: Só permite enviar se ambos os campos estão preenchidos
+
+### **3.5 - Efeito para Auto-preencher Corpo do Email**
+```javascript
+useEffect(() => {
+    if (selectedWorkspaces.length > 0 && open) {
+        const formattedBody = formatWorkspacesEmailBody(selectedWorkspaces)
+        setEmailBody(formattedBody)
+    }
+}, [selectedWorkspaces, open])
+```
+- **Trigger**: Executa quando o diálogo abre ou quando a seleção muda
+- **Propósito**: Gera automaticamente o corpo do email
+
+### **3.6 - Função de Formatação do Corpo do Email**
+```javascript
+function formatWorkspacesEmailBody(workspaces) {
+    let body = '<h3>Selected Workspaces Information</h3>\n\n'
+    
+    workspaces.forEach((workspace, index) => {
+        body += `<h4>Workspace ${index + 1}:</h4>\n`
+        body += `<b>Source:</b> ${workspace.source}<br>\n`
+        body += `<b>Alias:</b> ${workspace.alias || 'N/A'}<br>\n`
+        body += `<b>Template:</b> ${workspace.workspace || 'N/A'}<br>\n`
+        body += `<b>Creation CL:</b> ${workspace.cl || 'N/A'}<br>\n`
+        body += `<b>P4 Port:</b> ${workspace.p4port || 'N/A'}<br>\n`
+        body += `<b>Status:</b> ${workspace.enable ? 'Enabled' : 'Disabled'}<br>\n`
+        body += '<br>\n'
+    })
+
+    return body
+}
+```
+- **Formato**: HTML com headers e formatação
+- **Campos Incluídos**: Todos os campos relevantes do workspace
+- **Estrutura**: Lista numerada de workspaces
+
+### **3.7 - Função de Abertura Condicional**
+```javascript
+function handleClickOpen() {
+    if (!disabled) {
+        setOpen(true)
+    }
+}
+```
+- **Validação**: Só abre se não estiver desabilitado (há seleções)
+
+### **3.8 - Função de Envio de Email**
+```javascript
+async function handleSend() {
+    if (sendEnabled) {
+        try {
+            const emailArray = emailList.split(',').map(email => email.trim()).filter(email => email.length > 0)
+            await sendEmailApi(emailArray, 'Workspaces Information', emailBody)
+            alert('Email sent successfully!')
+            handleClose()
+        } catch (error) {
+            console.error('Error sending email:', error)
+            alert('Error sending email. Please try again.')
+        }
+    }
+}
+```
+- **Processamento**: Converte string de emails em array
+- **API**: Chama `sendEmailApi` existente
+- **Tratamento**: Feedback de sucesso/erro para o usuário
+
+### **3.9 - Botão com Estado Condicional**
+```javascript
+<button
+    data-testid="send_email_button"
+    className="button-primary"
+    onClick={handleClickOpen}
+    disabled={disabled}
+    style={{
+        opacity: disabled ? 0.6 : 1,
+        cursor: disabled ? 'not-allowed' : 'pointer'
+    }}
+>
+    + Send Email
+</button>
+```
+- **Visual**: Feedback visual quando desabilitado
+- **Comportamento**: Só clicável quando há seleções
+
+## **4. Fluxo de Dados Completo**
+
+### **4.1 - Seleção do Usuário:**
+```
+Usuário clica checkbox → LineWorkspaceBranch → handleSelectionChange → 
+TableWorkspaceBranch → setSelectedWorkspaces → atualiza estado global
+```
+
+### **4.2 - Abertura do Diálogo:**
+```
+Usuário clica "Send Email" → FormSendEmail → handleClickOpen (valida) → 
+setOpen(true) → useEffect formata corpo do email
+```
+
+### **4.3 - Envio do Email:**
+```
+Usuário preenche emails → handleSend → processa lista → 
+sendEmailApi → feedback → fecha diálogo
+```
+
+## **5. Test IDs Adicionados**
+
+- **`select_workspace_{identifier}`**: Checkbox de seleção na linha
+- **`select_workspace_edit_{identifier}`**: Checkbox no modo edição
+- **`get_table_select`**: Cabeçalho da coluna seleção
+- **`send_email_button`**: Botão principal
+- **`get_send_email_title`**: Título do diálogo
+- **`get_close_send_email`**: Botão fechar
+- **`get_send_email_subtitle`**: Subtítulo com contagem
+- **`email_recipients_input`**: Campo de emails
+- **`email_body_textarea`**: Campo do corpo do email
+- **`cancel_send_email`**: Botão cancelar
+- **`confirm_send_email`**: Botão enviar
+
+Todas as modificações seguem a metodologia existente, mantendo consistência de código, padrões de nomenclatura e estrutura de componentes.

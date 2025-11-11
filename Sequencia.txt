@@ -1,0 +1,249 @@
+# **Tasks para JIRA - Nova Funcionalidade de Envio de Email para Workspaces**
+
+## **EPIC: FTR-001 - Sistema de Seleção e Envio de Email para Workspaces**
+
+---
+
+## **Tarefa 1: FTR-001-001 - Implementar Checkbox de Seleção nas Linhas da Tabela**
+
+**Tipo:** Story  
+**Pontos:** 3  
+**Descrição:** 
+Adicionar coluna com checkbox de seleção em cada linha da tabela de workspaces, permitindo aos usuários selecionar múltiplos workspaces para ações em lote.
+
+**Critérios de Aceitação:**
+- [ ] Checkbox deve aparecer como primeira coluna na tabela
+- [ ] Deve funcionar tanto no modo visualização quanto no modo edição
+- [ ] Test IDs únicos para cada checkbox (`select_workspace_{id}`)
+- [ ] Manter estado de seleção durante edição
+- [ ] Seguir padrões visuais existentes (Material-UI)
+
+**Subtasks:**
+- [ ] Modificar `lineWorkspaceBranch/index.js` para adicionar checkbox
+- [ ] Atualizar função `renderLine()` com nova coluna
+- [ ] Atualizar função `renderEditLink()` com nova coluna
+- [ ] Adicionar test IDs apropriados
+- [ ] Validar funcionamento em modo visualização e edição
+
+---
+
+## **Tarefa 2: FTR-001-002 - Gerenciamento de Estado das Seleções**
+
+**Tipo:** Story  
+**Pontos:** 5  
+**Descrição:**
+Implementar estado global para gerenciar workspaces selecionados, permitindo comunicação entre componentes filhos e pai.
+
+**Critérios de Aceitação:**
+- [ ] Estado `selectedWorkspaces` no componente pai TableWorkspaceBranch
+- [ ] Função `handleWorkspaceSelection` para adicionar/remover seleções
+- [ ] Callback `onSelectionChange` para comunicação com linhas
+- [ ] Prop `isSelected` para controlar estado individual das linhas
+- [ ] Estado deve ser imutável e reativo
+
+**Subtasks:**
+- [ ] Adicionar estado `selectedWorkspaces` em `tableWorkspaceBranch/index.js`
+- [ ] Implementar função `handleWorkspaceSelection`
+- [ ] Passar props `onSelectionChange` e `isSelected` para LineWorkspaceBranch
+- [ ] Testar seleção/deseleção múltipla
+- [ ] Validar atualização de estado em tempo real
+
+---
+
+## **Tarefa 3: FTR-001-003 - Componente de Envio de Email**
+
+**Tipo:** Story  
+**Pontos:** 8  
+**Descrição:**
+Criar componente FormSendEmail baseado no FormAddRelDrop existente, com campos para lista de emails e corpo do email pré-formatado.
+
+**Critérios de Aceitação:**
+- [ ] Componente deve usar `forwardRef` para controle externo
+- [ ] Interface similar ao FormAddRelDrop (mesmo estilo e estrutura)
+- [ ] Campo para lista de emails separados por vírgula
+- [ ] Textarea para corpo do email com auto-preenchimento
+- [ ] Botão "Send Email" que chama API existente
+- [ ] Validação de campos obrigatórios
+
+**Subtasks:**
+- [ ] Criar arquivo `formSendEmail/index.js`
+- [ ] Implementar estrutura base com forwardRef
+- [ ] Adicionar campos de input para emails
+- [ ] Implementar textarea para corpo do email
+- [ ] Adicionar validações de campos
+- [ ] Implementar função `handleSend`
+
+---
+
+## **Tarefa 4: FTR-001-004 - Integração do Botão Send Email**
+
+**Tipo:** Story  
+**Pontos:** 3  
+**Descrição:**
+Adicionar botão "+ Send Email" no header da tabela, integrado com o estado de seleções.
+
+**Critérios de Aceitação:**
+- [ ] Botão deve aparecer ao lado de "+ Add workspace"
+- [ ] Deve estar desabilitado quando nenhum workspace estiver selecionado
+- [ ] Feedback visual claro quando desabilitado
+- [ ] Deve abrir o diálogo FormSendEmail quando clicado
+- [ ] Test ID `send_email_button`
+
+**Subtasks:**
+- [ ] Adicionar botão em `tableWorkspaceBranch/index.js`
+- [ ] Implementar lógica de habilitação/desabilitação
+- [ ] Integrar com ref do FormSendEmail
+- [ ] Adicionar estilos condicionais
+- [ ] Testar comportamento do botão
+
+---
+
+## **Tarefa 5: FTR-001-005 - Formatação Automática do Corpo do Email**
+
+**Tipo:** Story  
+**Pontos:** 5  
+**Descrição:**
+Implementar função para formatar automaticamente o corpo do email com informações dos workspaces selecionados.
+
+**Critérios de Aceitação:**
+- [ ] Função `formatWorkspacesEmailBody` que recebe array de workspaces
+- [ ] Formato HTML com headers e estrutura legível
+- [ ] Incluir todos campos relevantes: source, alias, template, CL, P4 port, status
+- [ ] Lista numerada de workspaces
+- [ ] Auto-preenchimento ao abrir diálogo
+
+**Subtasks:**
+- [ ] Implementar função `formatWorkspacesEmailBody`
+- [ ] Mapear campos dos workspaces para formato de email
+- [ ] Adicionar useEffect para auto-preenchimento
+- [ ] Testar formatação com múltiplos workspaces
+- [ ] Validar estrutura HTML gerada
+
+---
+
+## **Tarefa 6: FTR-001-006 - Integração com API de Email**
+
+**Tipo:** Story  
+**Pontos:** 3  
+**Descrição:**
+Integrar componente FormSendEmail com a API existente `sendEmailApi` para envio efetivo de emails.
+
+**Critérios de Aceitação:**
+- [ ] Chamar `sendEmailApi` com parâmetros corretos
+- [ ] Processar lista de emails (split por vírgula e trim)
+- [ ] Tratar sucesso/erro da requisição
+- [ ] Feedback para usuário (alert/notification)
+- [ ] Fechar diálogo após envio bem-sucedido
+
+**Subtasks:**
+- [ ] Implementar função `handleSend` assíncrona
+- [ ] Processar string de emails para array
+- [ ] Adicionar tratamento de erro try/catch
+- [ ] Implementar feedback visual para usuário
+- [ ] Testar integração com API
+
+---
+
+## **Tarefa 7: FTR-001-007 - Atualização do Cabeçalho da Tabela**
+
+**Tipo:** Task  
+**Pontos:** 2  
+**Descrição:**
+Atualizar cabeçalho da tabela para incluir coluna "Select" e garantir layout consistente.
+
+**Critérios de Aceitação:**
+- [ ] Nova coluna "Select" como primeira coluna
+- [ ] Test ID `get_table_select`
+- [ ] Manter alinhamento com colunas existentes
+- [ ] Seguir padrões de estilo da tabela
+
+**Subtasks:**
+- [ ] Modificar `renderTableHeaderWorkspace()` em `tableWorkspaceBranch/index.js`
+- [ ] Adicionar th para coluna Select
+- [ ] Validar layout em diferentes tamanhos de tela
+- [ ] Atualizar test IDs do cabeçalho
+
+---
+
+## **Tarefa 8: FTR-001-008 - Testes e Validações**
+
+**Tipo:** Story  
+**Pontos:** 5  
+**Descrição:**
+Implementar testes e validações completas para a nova funcionalidade.
+
+**Critérios de Aceitação:**
+- [ ] Test IDs em todos elementos interativos
+- [ ] Validação de formato de email
+- [ ] Teste de seleção múltipla
+- [ ] Validação de campos obrigatórios
+- [ ] Teste de formatação do corpo do email
+
+**Subtasks:**
+- [ ] Adicionar test IDs em todos componentes novos
+- [ ] Implementar validação de lista de emails
+- [ ] Testar cenários de borda (nenhum selecionado, todos selecionados)
+- [ ] Validar comportamento em modo edição
+- [ ] Documentar casos de teste
+
+---
+
+## **Tarefa 9: FTR-001-009 - Ajustes de Estilo e UX**
+
+**Tipo:** Task  
+**Pontos:** 3  
+**Descrição:**
+Ajustes finais de estilo e experiência do usuário para garantir consistência visual.
+
+**Critérios de Aceitação:**
+- [ ] Criar arquivo de estilo `formSendEmail/style.js`
+- [ ] Seguir padrões de design existentes
+- [ ] Feedback visual para estados desabilitados
+- [ ] Responsividade do diálogo
+- [ ] Consistência com outros formulários
+
+**Subtasks:**
+- [ ] Criar `formSendEmail/style.js` com componentes estilizados
+- [ ] Aplicar estilos condicionais no botão
+- [ ] Validar responsividade do diálogo
+- [ ] Ajustar espaçamentos e alinhamentos
+- [ ] Revisão de UX final
+
+---
+
+## **Tarefa 10: FTR-001-010 - Documentação e Revisão Final**
+
+**Tipo:** Task  
+**Pontos:** 2  
+**Descrição:**
+Documentação do código e revisão final da funcionalidade.
+
+**Critérios de Aceitação:**
+- [ ] Documentar funções e componentes novos
+- [ ] Revisão de código seguindo padrões existentes
+- [ ] Atualizar README se necessário
+- [ ] Teste de integração completo
+- [ ] Aprovação do PO
+
+**Subtasks:**
+- [ ] Adicionar comentários JSDoc nas funções
+- [ ] Revisão de código por outro desenvolvedor
+- [ ] Teste de integração com todas funcionalidades
+- [ ] Validação com product owner
+- [ ] Deploy em ambiente de teste
+
+---
+
+## **Ordem Recomendada de Desenvolvimento:**
+
+1. **FTR-001-007** (Cabeçalho) → **FTR-001-001** (Checkbox) → **FTR-001-002** (Estado)
+2. **FTR-001-003** (Componente) → **FTR-001-005** (Formatação) → **FTR-001-006** (API)
+3. **FTR-001-004** (Botão) → **FTR-001-009** (Estilo) → **FTR-001-008** (Testes)
+4. **FTR-001-010** (Documentação)
+
+**Total de Pontos Estimados:** 39 pontos
+
+**Dependências:**
+- Tarefas 1 e 2 são pré-requisito para tarefa 4
+- Tarefa 3 é pré-requisito para tarefas 5 e 6
+- Todas as tarefas técnicas são pré-requisito para tarefa 10
